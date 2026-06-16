@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulador do Ciclo de Instrução</title>
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:Segoe UI, sans-serif;
+}
+
+body{
+    background:#0f172a;
+    color:white;
+    padding:20px;
+}
+
+h1{
+    text-align:center;
+    margin-bottom:20px;
+}
+
+.container{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:20px;
+}
+
+.card{
+    background:#1e293b;
+    padding:20px;
+    border-radius:12px;
+}
+
+.registradores{
+    display:grid;
+    grid-template-columns:repeat(2,1fr);
+    gap:10px;
+}
+
+.reg{
+    background:#334155;
+    padding:15px;
+    border-radius:10px;
+    text-align:center;
+    transition:0.3s;
+}
+
+.ativo{
+    background:#22c55e !important;
+    transform:scale(1.05);
+}
+
+.valor{
+    font-size:22px;
+    font-weight:bold;
+    margin-top:5px;
+}
+
+table{
+    width:100%;
+    border-collapse:collapse;
+}
+
+th,td{
+    border:1px solid #475569;
+    padding:8px;
+    text-align:center;
+}
+
+th{
+    background:#334155;
+}
+
+.buttons{
+    margin-top:20px;
+    display:flex;
+    gap:10px;
+}
+
+button{
+    flex:1;
+    padding:12px;
+    border:none;
+    border-radius:8px;
+    cursor:pointer;
+    font-weight:bold;
+}
+
+#nextBtn{
+    background:#3b82f6;
+    color:white;
+}
+
+#autoBtn{
+    background:#10b981;
+    color:white;
+}
+
+.explicacao{
+    margin-top:15px;
+    min-height:120px;
+    line-height:1.6;
+}
+
+.etapa{
+    font-size:20px;
+    font-weight:bold;
+    color:#38bdf8;
+    margin-bottom:10px;
+}
+</style>
+</head>
+
+<body>
+
+<h1>🖥 Simulador do Ciclo de Instrução</h1>
+
+<div class="container">
+
+<div class="card">
+<h2>Registradores</h2>
+
+<div class="registradores">
+
+<div class="reg" id="CI">
+<div>CI</div>
+<div class="valor">0</div>
+</div>
+
+<div class="reg" id="RI">
+<div>RI</div>
+<div class="valor">-</div>
+</div>
+
+<div class="reg" id="REM">
+<div>REM</div>
+<div class="valor">-</div>
+</div>
+
+<div class="reg" id="RDM">
+<div>RDM</div>
+<div class="valor">-</div>
+</div>
+
+<div class="reg" id="ACC">
+<div>ACC</div>
+<div class="valor">0</div>
+</div>
+
+</div>
+
+<div class="buttons">
+<button id="nextBtn">Próximo Passo</button>
+<button id="autoBtn">Executar Automaticamente</button>
+</div>
+
+<div class="explicacao">
+<div class="etapa" id="etapa">
+Pronto para iniciar
+</div>
+
+<div id="texto">
+Clique em "Próximo Passo".
+</div>
+</div>
+
+</div>
+
+<div class="card">
+
+<h2>Memória Principal</h2>
+
+<table>
+<thead>
+<tr>
+<th>Endereço</th>
+<th>Valor</th>
+</tr>
+</thead>
+
+<tbody id="memoria"></tbody>
+
+</table>
+
+</div>
+
+</div>
+
+<script>
+
+const memoria = {
+0:"LDA 10",
+1:"ADD 11",
+2:"SUB 12",
+3:"STR 13",
+10:5,
+11:3,
+12:2,
+13:0
+};
+
+const memoriaTabela = document.getElementById("memoria");
+
+function renderMemoria(){
+memoriaTabela.innerHTML="";
+
+for(let endereco in memoria){
+
+memoriaTabela.innerHTML += `
+<tr>
+<td>${endereco}</td>
+<td>${memoria[endereco]}</td>
+</tr>`;
+}
+}
+
+renderMemoria();
+
+const registradores = {
+CI:0,
+RI:"",
+REM:"",
+RDM:"",
+ACC:0
+};
+
+function atualizarRegistradores(){
+
+for(let reg in registradores){
+
+document.querySelector(`#${reg} .valor`)
+.textContent = registradores[reg];
+}
+}
+
+atualizarRegistradores();
+
+let instrucaoAtual="";
+let operando=0;
+let opcode="";
+
+let etapa=0;
+
+const etapas = [
+
+function buscaInstrucao(){
+
+limpar();
+
+destacar("CI");
+
+registradores.REM = registradores.CI;
+
+atualizarRegistradores();
+
+document.getElementById("etapa").textContent =
+"1. Busca da Instrução";
+
+document.getElementById("texto").textContent =
+"A UC lê o conteúdo do CI e coloca o endereço no REM.";
+},
+
+function leituraMemoria(){
+
+limpar();
+
+destacar("REM");
+
+registradores.RDM =
+memoria[registradores.REM];
+
+atualizarRegistradores();
+
+document.getElementById("etapa").textContent =
+"1. Busca da Instrução";
+
+document.getElementById("texto").textContent =
+"A memória lê o endereço indicado pelo REM e envia a instrução para o RDM.";
+},
+
+function carregaRI(){
+
+limpar();
+
+destacar("RI");
+
+registradores.RI = registradores.RDM;
+
+instrucaoAtual = registradores.RI;
+
+atualizarRegistradores();
+
+document.getElementById("etapa").textContent =
+"1. Busca da Instrução";
+
+document.getElementById("texto").textContent =
+"O conteúdo do RDM é transferido para o RI.";
+},
+
+function incrementaCI(){
+
+limpar();
+
+destacar("CI");
+
+registradores.CI++;
+
+atualizarRegistradores();
+
+document.getElementById("etapa").textContent =
+"2. Incremento do CI";
+
+document.getElementById("texto").textContent =
+"O CI é incrementado para apontar para a próxima instrução.";
+},
+
+function decodifica(){
+
+limpar();
+
+destacar("RI");
+
+let partes = instrucaoAtual.split(" ");
+
+opcode = partes[0];
+operando = Number(partes[1]);
+
+document.getElementById("etapa").textContent =
+"3. Decodificação";
+
+document.getElementById("texto").textContent =
+`Instrução decodificada: ${opcode} ${operando}`;
+},
+
+function buscaOperando(){
+
+limpar();
+
+destacar("REM");
+
+registradores.REM = operando;
+
+registradores.RDM =
+memoria[operando];
+
+atualizarRegistradores();
+
+document.getElementById("etapa").textContent =
+"4. Busca do Operando";
+
+document.getElementById("texto").textContent =
+`Buscando valor armazenado no endereço ${operando}.`;
+},
+
+function executa(){
+
+limpar();
+
+destacar("ACC");
+
+switch(opcode){
+
+case "LDA":
+registradores.ACC = registradores.RDM;
+break;
+
+case "ADD":
+registradores.ACC += registradores.RDM;
+break;
+
+case "SUB":
+registradores.ACC -= registradores.RDM;
+break;
+
+case "STR":
+memoria[operando] = registradores.ACC;
+renderMemoria();
+break;
+}
+
+atualizarRegistradores();
+
+document.getElementById("etapa").textContent =
+"5. Execução";
+
+document.getElementById("texto").textContent =
+`Executando ${opcode}.`;
+},
+
+function reinicio(){
+
+limpar();
+
+document.getElementById("etapa").textContent =
+"6. Reinício do Ciclo";
+
+document.getElementById("texto").textContent =
+"A CPU retorna ao início para buscar a próxima instrução.";
+
+etapa=-1;
+}
+];
+
+function destacar(id){
+document.getElementById(id)
+.classList.add("ativo");
+}
+
+function limpar(){
+document.querySelectorAll(".reg")
+.forEach(el=>el.classList.remove("ativo"));
+}
+
+document.getElementById("nextBtn")
+.addEventListener("click",()=>{
+
+etapa++;
+
+if(etapa>=etapas.length)
+etapa=0;
+
+etapas[etapa]();
+});
+
+let auto=false;
+let intervalo;
+
+document.getElementById("autoBtn")
+.addEventListener("click",()=>{
+
+if(!auto){
+
+intervalo = setInterval(()=>{
+
+etapa++;
+
+if(etapa>=etapas.length)
+etapa=0;
+
+etapas[etapa]();
+
+},1500);
+
+auto=true;
+
+document.getElementById("autoBtn")
+.textContent="Parar";
+
+}else{
+
+clearInterval(intervalo);
+
+auto=false;
+
+document.getElementById("autoBtn")
+.textContent="Executar Automaticamente";
+}
+});
+
+</script>
+
+</body>
+</html>
